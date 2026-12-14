@@ -2,17 +2,17 @@
    - Instant deploy updates via SKIP_WAITING message
    - Network-first for HTML/CSS/JS shell; Cache-first for Word lib, icons & fonts
    - Full offline functionality (editor, ATS matcher, cover letter, Word .docx & PDF print) */
-const CACHE = 'cvbuilder-v4-2';
+const CACHE = 'cvbuilder-v4-3';
 const STATIC = 'cvbuilder-static-v3';
 const PRECACHE = [
   './',
   './index.html',
-  './styles.css?v=42',
-  './app.js?v=42',
-  './enhance.js?v=42',
-  './v3-tools.js?v=42',
-  './pwa-native.js?v=42',
-  './shield.js?v=42',
+  './styles.css?v=43',
+  './app.js?v=43',
+  './enhance.js?v=43',
+  './v3-tools.js?v=43',
+  './pwa-native.js?v=43',
+  './shield.js?v=43',
   './manifest.webmanifest',
   './lib/docx.umd.js',
   './icons/icon-192.png',

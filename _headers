@@ -10,8 +10,8 @@
 
 /
   Cache-Control: public, max-age=0, must-revalidate
-  Link: </styles.css?v=42>; rel=preload; as=style
-  Link: </app.js?v=42>; rel=preload; as=script
+  Link: </styles.css?v=43>; rel=preload; as=style
+  Link: </app.js?v=43>; rel=preload; as=script
 
 /index.html
   Cache-Control: public, max-age=0, must-revalidate
