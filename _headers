@@ -10,8 +10,8 @@
 
 /
   Cache-Control: public, max-age=0, must-revalidate
-  Link: </styles.css?v=41>; rel=preload; as=style
-  Link: </app.js?v=41>; rel=preload; as=script
+  Link: </styles.css?v=42>; rel=preload; as=style
+  Link: </app.js?v=42>; rel=preload; as=script
 
 /index.html
   Cache-Control: public, max-age=0, must-revalidate
@@ -24,3 +24,7 @@
 
 /icons/*
   Cache-Control: public, max-age=31536000, immutable
+
+/manifest.webmanifest
+  Content-Type: application/manifest+json; charset=utf-8
+  Cache-Control: public, max-age=3600

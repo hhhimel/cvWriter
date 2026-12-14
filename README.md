@@ -15,6 +15,14 @@ After you open the site over **HTTPS** (GitHub Pages) or `localhost`:
 
 Once installed it opens full-screen (standalone), works offline for the UI shell, and keeps drafts in this device’s browser storage.
 
+## New in v4.2 (Native-Grade Installable PWA)
+
+- **Rich App-Store Install Sheet:** Added wide desktop (`1280×720`) and mobile (`540×960`) screenshots in `manifest.webmanifest` so Chrome, Edge, and Android show a rich visual install prompt.
+- **OS File Association (`file_handlers`):** Double-click any exported CV `.json` / `.cvjson` backup on Windows, macOS, or ChromeOS to open it directly inside installed CV Builder.
+- **App Icon Shortcuts (`shortcuts`) & Single-Window Focus (`launch_handler`):** Right-click the desktop icon or long-press the phone icon to jump directly to **Job Match**, **Cover Letter**, **My CVs**, or **Import**.
+- **Android Share Target (`share_target`):** Share any job description from LinkedIn or Chrome directly to CV Builder to auto-score it in ATS Job Matcher.
+- **Cross-Platform Install Guide + Persistent Storage + One-Click Updates:** Dedicated visual guide for iPhone/iPad Safari (`Share → Add to Home Screen`) & desktop browsers, `navigator.storage.persist()` draft protection, live Offline indicator badge, and instant Service Worker update banner.
+
 ## New in v4 Pro (Executive Output & Smart Workflows)
 
 - **4 Visual Document Design Styles** (*Classic ATS*, *Executive Band*, *Harvard Academic*, *Swiss Minimal*) with live visual wireframe previews—rendered identically across Live Preview, PDF, HTML, and **Word (`.docx`)**.

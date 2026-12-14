@@ -1,14 +1,18 @@
-/* CV Builder v3 Service Worker — instant deploy updates + rock-solid offline Word/PDF generation */
-const CACHE = 'cvbuilder-v4-1';
-const STATIC = 'cvbuilder-static-v2';
+/* CV Builder v4.2 Native PWA Service Worker
+   - Instant deploy updates via SKIP_WAITING message
+   - Network-first for HTML/CSS/JS shell; Cache-first for Word lib, icons & fonts
+   - Full offline functionality (editor, ATS matcher, cover letter, Word .docx & PDF print) */
+const CACHE = 'cvbuilder-v4-2';
+const STATIC = 'cvbuilder-static-v3';
 const PRECACHE = [
   './',
   './index.html',
-  './styles.css?v=41',
-  './app.js?v=41',
-  './enhance.js?v=41',
-  './v3-tools.js?v=41',
-  './shield.js?v=41',
+  './styles.css?v=42',
+  './app.js?v=42',
+  './enhance.js?v=42',
+  './v3-tools.js?v=42',
+  './pwa-native.js?v=42',
+  './shield.js?v=42',
   './manifest.webmanifest',
   './lib/docx.umd.js',
   './icons/icon-192.png',
@@ -31,16 +35,25 @@ self.addEventListener('activate', (event) => {
   );
 });
 
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // Fonts & heavy immutable DOCX lib / icons: cache-first
+  // Fonts, heavy immutable Word lib, and icons: cache-first
   if (
     url.hostname === 'fonts.googleapis.com' ||
     url.hostname === 'fonts.gstatic.com' ||
-    (url.origin === self.location.origin && (/^\/lib\//.test(url.pathname) || /^\/icons\//.test(url.pathname) || url.pathname.endsWith('/lib/docx.umd.js')))
+    (url.origin === self.location.origin && (
+      url.pathname.includes('/lib/') ||
+      url.pathname.includes('/icons/')
+    ))
   ) {
     event.respondWith(
       caches.open(STATIC).then((cache) =>
@@ -55,7 +68,7 @@ self.addEventListener('fetch', (event) => {
 
   if (url.origin !== self.location.origin) return;
 
-  // App shell (HTML/CSS/JS): network-first so updates arrive immediately, with instant offline fallback
+  // App shell (HTML/CSS/JS): network-first so updates show immediately, seamless offline fallback
   event.respondWith(
     fetch(req)
       .then((res) => {
@@ -64,7 +77,9 @@ self.addEventListener('fetch', (event) => {
       })
       .catch(() =>
         caches.open(CACHE).then((c) =>
-          c.match(req, { ignoreSearch: true }).then((hit) => hit || (req.mode === 'navigate' ? c.match('./index.html') : Response.error()))
+          c.match(req, { ignoreSearch: true }).then((hit) =>
+            hit || (req.mode === 'navigate' ? c.match('./index.html') : Response.error())
+          )
         )
       )
   );

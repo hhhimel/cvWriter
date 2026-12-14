@@ -19,14 +19,14 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=41">
+<link rel="stylesheet" href="styles.css?v=42">
 </head>
 <body>
 
 <a class="skip-link" href="#cvForm">Skip to the form</a>
 <header class="masthead">
   <div class="mast-row">
-    <div class="brand">CV<span>Builder</span></div>
+    <div class="brand-wrap"><div class="brand">CV<span>Builder</span></div><span id="offlineBadge" class="offline-pill" hidden title="Working 100% offline — Word &amp; PDF exports still work">Offline</span></div>
     <div class="mast-actions">
             <button type="button" class="mast-btn mast-accent" id="jobMatchBtn" title="Match your CV against any Job Description (ATS check)">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>
@@ -72,7 +72,7 @@
       <button type="button" class="ghost-btn sm" id="exportJsonBtn" title="Download CV data as JSON">Export JSON</button>
       <label class="ghost-btn sm file-btn" title="Load a previously exported JSON">
         Import JSON
-        <input type="file" id="importJsonInput" accept="application/json,.json" style="display:none;">
+        <input type="file" id="importJsonInput" accept="application/json,.json,.cvjson" style="display:none;">
       </label>
       <button type="button" class="ghost-btn sm" id="clearDraftBtn" title="Clear saved draft">Clear draft</button>
     </span>
@@ -657,26 +657,40 @@
   </div>
 </dialog>
 
-<script src="app.js?v=41"></script>
-<script src="enhance.js?v=41"></script>
-<script src="v3-tools.js?v=41"></script>
-<script src="shield.js?v=41" defer></script>
-<script>
-if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js').then((reg) => {
-      reg.addEventListener('updatefound', () => {
-        const nw = reg.installing;
-        if (!nw) return;
-        nw.addEventListener('statechange', () => {
-          if (nw.state === 'installed' && navigator.serviceWorker.controller && window.showToast) {
-            showToast('Update ready — reload to get the latest version.', 6000);
-          }
-        });
-      });
-    }).catch(() => {});
-  });
-}
-</script>
+
+<!-- Native App Install Guide (Chrome / Edge / Android / iPhone Safari) -->
+<dialog id="installDialog" class="dlg" aria-labelledby="installTitle">
+  <div class="dlg-head">
+    <h2 id="installTitle">Install CV Builder on This Device</h2>
+    <button type="button" class="ghost-btn sm" id="installClose" aria-label="Close">✕</button>
+  </div>
+  <div class="dlg-body">
+    <p class="hint" id="installPlatformHint">Install CV Builder as a standalone offline app — ~1 MB, instant startup, opens .cvjson backups directly.</p>
+    <div class="install-steps">
+      <div class="install-step" id="installStepDesktop">
+        <strong>Chrome / Edge / Brave (Windows, Mac, Linux, Android)</strong>
+        <ol>
+          <li>Click the <strong>Install icon (⊕ / ⬇)</strong> on the right side of your address bar — or open the browser menu (<strong>⋮</strong>) → <strong>Install CV Builder</strong> / <strong>Add to Home screen</strong>.</li>
+          <li>Confirm <strong>Install</strong>. Launch anytime from your desktop, taskbar, or home screen — even without internet.</li>
+        </ol>
+      </div>
+      <div class="install-step" id="installStepIOS">
+        <strong>iPhone &amp; iPad (Safari)</strong>
+        <ol>
+          <li>Tap the <strong>Share</strong> button (square with up-arrow) at the bottom of Safari.</li>
+          <li>Scroll down and tap <strong>Add to Home Screen</strong>.</li>
+          <li>Tap <strong>Add</strong> in the top-right corner to install full-screen.</li>
+        </ol>
+      </div>
+    </div>
+    <p class="hint" style="margin-top:10px;">Once installed: right-click or long-press the app icon for quick shortcuts (<strong>Job Match</strong>, <strong>Cover Letter</strong>, <strong>My CVs</strong>).</p>
+  </div>
+</dialog>
+
+<script src="app.js?v=42"></script>
+<script src="enhance.js?v=42"></script>
+<script src="v3-tools.js?v=42"></script>
+<script src="shield.js?v=42" defer></script>
+<script src="pwa-native.js?v=42" defer></script>
 </body>
 </html>
