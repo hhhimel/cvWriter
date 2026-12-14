@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=41">
 </head>
 <body>
 
@@ -28,6 +28,14 @@
   <div class="mast-row">
     <div class="brand">CV<span>Builder</span></div>
     <div class="mast-actions">
+            <button type="button" class="mast-btn mast-accent" id="jobMatchBtn" title="Match your CV against any Job Description (ATS check)">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5"/></svg>
+        <span>Job Match</span>
+      </button>
+      <button type="button" class="mast-btn" id="coverLetterBtn" title="Generate a matching Cover Letter &amp; Application Email">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>
+        <span>Cover Letter</span>
+      </button>
       <button type="button" class="mast-btn" id="profilesBtn" title="Save, switch and manage several CVs">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h12l4 4v12a0 0 0 0 1 0 0H4z"/><path d="M8 4v5h7V4"/><rect x="7" y="13" width="10" height="7" rx="1"/></svg>
         <span>My CVs</span>
@@ -59,6 +67,8 @@
       <button type="button" class="ghost-btn sm" id="undoBtn" title="Undo last change (Alt+Z)" disabled>↶ Undo</button>
       <button type="button" class="ghost-btn sm" id="redoBtn" title="Redo (Alt+Shift+Z)" disabled>↷ Redo</button>
       <button type="button" class="add-btn sm" id="starterPackBtn" title="Fill sensible fresher wording in empty sections">✨ Starter content</button>
+      <button type="button" class="ghost-btn sm" id="verbsBtn" title="Insert strong action verbs &amp; measurable impact phrases">⚡ Action verbs</button>
+      <button type="button" class="ghost-btn sm" id="importTextBtn" title="Paste an existing CV or LinkedIn text to auto-fill fields">📥 Import text</button>
       <button type="button" class="ghost-btn sm" id="exportJsonBtn" title="Download CV data as JSON">Export JSON</button>
       <label class="ghost-btn sm file-btn" title="Load a previously exported JSON">
         Import JSON
@@ -85,19 +95,83 @@
       <div class="heading-inline"><span class="heading-display">Template</span></div>
     </div>
     <p class="hint">Single-column ATS-friendly layouts. Picking one sets section order, heading names, and accent colour — all editable afterward.</p>
-    <div class="radio-cards" id="templateCards">
-      <label class="radio-card"><input type="radio" name="template" value="fresher" checked>
-        <span><span class="rc-title">Fresher</span><span class="rc-desc">Education &amp; skills first. Students &amp; recent grads.</span></span></label>
-      <label class="radio-card"><input type="radio" name="template" value="professional">
-        <span><span class="rc-title">Professional</span><span class="rc-desc">Experience-first for working professionals.</span></span></label>
-      <label class="radio-card"><input type="radio" name="template" value="europass">
-        <span><span class="rc-title">Europass-style</span><span class="rc-desc">Europass-inspired names &amp; order, EU blue.</span></span></label>
-      <label class="radio-card"><input type="radio" name="template" value="academic">
-        <span><span class="rc-title">Academic</span><span class="rc-desc">Education, publications-friendly order.</span></span></label>
-      <label class="radio-card"><input type="radio" name="template" value="minimal">
-        <span><span class="rc-title">Minimal ATS</span><span class="rc-desc">Sparse headings, maximum parser safety.</span></span></label>
+    <div class="radio-cards tpl-thumb-grid" id="templateCards">
+      <label class="radio-card tpl-card">
+        <input type="radio" name="template" value="fresher" checked>
+        <span class="tpl-thumb" style="--tc:#1c4532;" aria-hidden="true">
+          <span class="tt-top"><span class="tt-name"></span><span class="tt-photo"></span></span>
+          <span class="tt-h">EDU</span><span class="tt-l"></span><span class="tt-l s"></span>
+          <span class="tt-h">SKILLS</span><span class="tt-pills"><i></i><i></i><i></i></span>
+        </span>
+        <span class="tpl-meta"><span class="rc-title">Fresher</span><span class="rc-desc">Education &amp; skills first. Students &amp; grads.</span></span>
+      </label>
+      <label class="radio-card tpl-card">
+        <input type="radio" name="template" value="professional">
+        <span class="tpl-thumb" style="--tc:#1f3a5f;" aria-hidden="true">
+          <span class="tt-top"><span class="tt-name"></span><span class="tt-photo"></span></span>
+          <span class="tt-h">EXPERIENCE</span><span class="tt-l"></span><span class="tt-l"></span>
+          <span class="tt-h">SKILLS</span><span class="tt-l s"></span>
+        </span>
+        <span class="tpl-meta"><span class="rc-title">Professional</span><span class="rc-desc">Experience-first for working roles.</span></span>
+      </label>
+      <label class="radio-card tpl-card">
+        <input type="radio" name="template" value="europass">
+        <span class="tpl-thumb is-eu" style="--tc:#003399;" aria-hidden="true">
+          <span class="tt-top"><span class="tt-name"></span><span class="tt-photo"></span></span>
+          <span class="tt-h">PERSONAL</span><span class="tt-l s"></span>
+          <span class="tt-h">WORK · EDU</span><span class="tt-l"></span><span class="tt-l s"></span>
+        </span>
+        <span class="tpl-meta"><span class="rc-title">Europass-style</span><span class="rc-desc">EU blue &amp; structured conventions.</span></span>
+      </label>
+      <label class="radio-card tpl-card">
+        <input type="radio" name="template" value="academic">
+        <span class="tpl-thumb is-acad" style="--tc:#4a1942;" aria-hidden="true">
+          <span class="tt-center"><span class="tt-name"></span></span>
+          <span class="tt-h">RESEARCH</span><span class="tt-l"></span>
+          <span class="tt-h">PUBS · EDU</span><span class="tt-l"></span><span class="tt-l s"></span>
+        </span>
+        <span class="tpl-meta"><span class="rc-title">Academic</span><span class="rc-desc">MS/PhD, research &amp; publications order.</span></span>
+      </label>
+      <label class="radio-card tpl-card">
+        <input type="radio" name="template" value="minimal">
+        <span class="tpl-thumb is-ats" style="--tc:#333333;" aria-hidden="true">
+          <span class="tt-top"><span class="tt-name"></span></span>
+          <span class="tt-h">SUMMARY</span><span class="tt-l"></span>
+          <span class="tt-h">EXPERIENCE</span><span class="tt-l"></span><span class="tt-l s"></span>
+        </span>
+        <span class="tpl-meta"><span class="rc-title">Minimal ATS</span><span class="rc-desc">Sparse headings, peak parser safety.</span></span>
+      </label>
     </div>
     <p class="hint" style="margin-top:10px;">Europass-style is an original layout inspired by Europass conventions — not the official template. Not affiliated with Europass or the EU.</p>
+    <div style="margin-top:14px;">
+      <label style="display:block;font-weight:600;font-size:13px;margin-bottom:4px;">Document visual style <span class="opt">(applies to Preview, PDF &amp; Word .docx)</span></label>
+      <div class="doc-style-grid" id="docStyleCards" role="radiogroup" aria-label="Document visual style">
+        <label class="doc-style-card">
+          <input type="radio" name="docStyle" value="classic" checked>
+          <span class="ds-thumb" aria-hidden="true"><span class="ds-t-head"></span><span class="ds-t-bar short"></span><span class="ds-t-sec"></span><span class="ds-t-bar"></span></span>
+          <span class="ds-name">Classic ATS</span>
+          <span class="ds-desc">Clean rule headings, crisp 2-line entries</span>
+        </label>
+        <label class="doc-style-card">
+          <input type="radio" name="docStyle" value="executive">
+          <span class="ds-thumb is-exec" aria-hidden="true"><span class="ds-t-band"><i></i></span><span class="ds-t-body"><span class="ds-t-sec"></span><span class="ds-t-bar"></span><span class="ds-t-bar short"></span></span></span>
+          <span class="ds-name">Executive Band</span>
+          <span class="ds-desc">Tinted header band &amp; left accent bars</span>
+        </label>
+        <label class="doc-style-card">
+          <input type="radio" name="docStyle" value="harvard">
+          <span class="ds-thumb is-harvard" aria-hidden="true"><span class="ds-t-head"></span><span class="ds-t-rule"></span><span class="ds-t-sec"></span><span class="ds-t-bar"></span></span>
+          <span class="ds-name">Harvard Academic</span>
+          <span class="ds-desc">Centered header, scholarly double rule</span>
+        </label>
+        <label class="doc-style-card">
+          <input type="radio" name="docStyle" value="minimal-bar">
+          <span class="ds-thumb is-min" aria-hidden="true"><span class="ds-t-head"></span><span class="ds-t-bar short"></span><span class="ds-t-sec"></span><span class="ds-t-bar"></span></span>
+          <span class="ds-name">Swiss Minimal</span>
+          <span class="ds-desc">Airy modern spacing &amp; hairline rules</span>
+        </label>
+      </div>
+    </div>
     <div class="fmt-grid">
       <div class="field"><label for="pageSize">Page size</label>
         <select id="pageSize">
@@ -140,8 +214,18 @@
           <option value="medium" selected>Medium</option>
           <option value="large">Large</option>
         </select></div>
-      <div class="field"></div>
-      <div class="field"></div>
+      <div class="field"><label for="headerLayout">Header layout</label>
+        <select id="headerLayout">
+          <option value="classic" selected>Classic (stacked left)</option>
+          <option value="compact">Compact inline (saves space)</option>
+          <option value="centered">Modern centered</option>
+        </select></div>
+      <div class="field"><label for="skillsLayout">Skills layout</label>
+        <select id="skillsLayout">
+          <option value="inline" selected>Compact inline (saves space)</option>
+          <option value="grid">2-column grid</option>
+          <option value="bullets">Classic bullet list</option>
+        </select></div>
     </div>
     <div class="fmt-toggles" style="margin-top:12px;">
       <label class="fmt-toggle"><input type="checkbox" id="nameBold" checked> Name <strong>bold</strong></label>
@@ -175,6 +259,7 @@
         <input type="checkbox" id="autoCollapseEmpty">
         <label for="autoCollapseEmpty">Auto-collapse empty sections</label>
       </div>
+      <span class="md-tip">Tip: wrap words in <code>**bold**</code> or <code>*italic*</code> in bullets &amp; summaries for Word &amp; PDF emphasis.</span>
     </div>
   </div>
 
@@ -231,11 +316,18 @@
         </div>
       </div>
     </div>
-    <div class="field"><label for="fullName">Full Name</label><input type="text" id="fullName" placeholder="e.g. Md. Habib Hasan Himel"></div>
+    <div class="row cols-2">
+      <div class="field"><label for="fullName">Full Name</label><input type="text" id="fullName" placeholder="e.g. Md. Habib Hasan Himel"></div>
+      <div class="field"><label for="headline">Headline / Title <span class="opt">(optional)</span></label><input type="text" id="headline" placeholder="e.g. MS Candidate · Genetics &amp; Plant Breeding"></div>
+    </div>
     <div class="field"><label for="address">Address</label><input type="text" id="address" placeholder="House, Road, Area, City — Postcode, Country"></div>
     <div class="row cols-2">
       <div class="field"><label for="mobile">Mobile</label><input type="tel" id="mobile" placeholder="+880 1XXX XXXXXX"></div>
       <div class="field"><label for="email">Email</label><input type="email" id="email" placeholder="name@email.com"></div>
+    </div>
+    <div class="row cols-2">
+      <div class="field"><label for="linkedin">LinkedIn <span class="opt">(optional)</span></label><input type="url" id="linkedin" placeholder="linkedin.com/in/yourname"></div>
+      <div class="field"><label for="portfolio">Portfolio / GitHub / ORCID <span class="opt">(optional)</span></label><input type="url" id="portfolio" placeholder="yourname.pages.dev or github.com/you"></div>
     </div>
   </div>
 
@@ -330,6 +422,10 @@
         <span class="icon-glyph" aria-hidden="true">⎘</span>
         <span class="icon-label">Copy text</span>
       </button>
+      <button type="button" class="icon-btn" id="exportHtmlBtn" title="Download standalone web CV (.html)">
+        <span class="icon-glyph" aria-hidden="true">&lt;/&gt;</span>
+        <span class="icon-label">HTML</span>
+      </button>
       <button type="button" class="icon-btn ghost-icon" id="togglePreviewBtn" title="Show or hide print-layout preview">
         <span class="icon-glyph" aria-hidden="true">👁</span>
         <span class="icon-label">Preview</span>
@@ -346,6 +442,8 @@
     <div class="preview-panel-head">
       <span class="ppt">Print layout</span>
       <span class="page-badge" id="pageBadge" title="Approximate — Word and printers may differ slightly">—</span>
+      <span class="word-badge" id="wordBadge" title="Optimal 1-page CV is ~280–550 words">0 words</span>
+      <button type="button" class="ghost-btn sm fit1p-btn" id="fitOnePageBtn" title="Auto-tighten margins &amp; spacing to fit 1 page">Fit 1p</button>
       <span class="zoom" role="group" aria-label="Preview zoom">
         <button type="button" class="zoom-btn" id="zoomOut" aria-label="Zoom out">−</button>
         <button type="button" class="zoom-btn fit" id="zoomFit" aria-label="Fit to width">Fit</button>
@@ -401,8 +499,168 @@
   </div>
 </div>
 
-<script src="app.js"></script>
-<script src="enhance.js"></script>
+
+<!-- ATS Job Description Matcher (100% offline) -->
+<dialog id="jobMatchDialog" class="dlg dlg-lg" aria-labelledby="jmTitle">
+  <div class="dlg-head">
+    <h2 id="jmTitle">ATS Job Description Matcher</h2>
+    <button type="button" class="ghost-btn sm" id="jmClose" aria-label="Close">✕</button>
+  </div>
+  <div class="dlg-body">
+    <p class="hint">Paste any job posting, fellowship, or scholarship call. We extract key skills locally and compare them against your live CV — nothing leaves your device.</p>
+    <div class="field" style="margin-top:8px;">
+      <label for="jmInput">Job description or requirements</label>
+      <textarea id="jmInput" rows="5" placeholder="Paste the job qualifications, responsibilities, tools, or scholarship criteria here…"></textarea>
+    </div>
+    <div class="jm-actions">
+      <button type="button" class="add-btn" id="jmAnalyzeBtn">Analyze Match</button>
+      <button type="button" class="ghost-btn sm" id="jmClearBtn">Clear</button>
+      <span class="hint" id="jmMeta" aria-live="polite"></span>
+    </div>
+    <div id="jmResults" class="jm-results" hidden>
+      <div class="jm-score-card">
+        <div class="jm-ring" id="jmRing"><strong id="jmPct">0%</strong></div>
+        <div>
+          <div class="jm-verdict" id="jmVerdict">Paste a job description to score your CV</div>
+          <div class="hint" id="jmSub">Click any missing keyword below to add it directly to your Skills or IT/Technical list.</div>
+        </div>
+      </div>
+      <div class="jm-cols">
+        <div class="jm-box">
+          <h3>Missing keywords <span id="jmMissCount">0</span></h3>
+          <div class="jm-chips" id="jmMissChips"></div>
+        </div>
+        <div class="jm-box">
+          <h3>Matched in your CV <span id="jmHitCount">0</span></h3>
+          <div class="jm-chips" id="jmHitChips"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<!-- Matching Cover Letter & Application Email Companion -->
+<dialog id="coverLetterDialog" class="dlg dlg-lg" aria-labelledby="clTitle">
+  <div class="dlg-head">
+    <h2 id="clTitle">Cover Letter &amp; Application Email</h2>
+    <button type="button" class="ghost-btn sm" id="clClose" aria-label="Close">✕</button>
+  </div>
+  <div class="dlg-body">
+    <p class="hint">Auto-built from your live CV details (name, contact, education, top skills &amp; latest role) and styled with your CV’s font and accent colour.</p>
+    <div class="row cols-2" style="margin-top:8px;">
+      <div class="field"><label for="clRole">Target Role / Program</label><input type="text" id="clRole" placeholder="e.g. Research Assistant — Plant Genetics"></div>
+      <div class="field"><label for="clOrg">Company / University</label><input type="text" id="clOrg" placeholder="e.g. International Rice Research Institute"></div>
+    </div>
+    <div class="row cols-2">
+      <div class="field"><label for="clRecipient">Recipient Name <span class="opt">(optional)</span></label><input type="text" id="clRecipient" placeholder="e.g. Hiring Committee or Dr. Rahman"></div>
+      <div class="field"><label for="clTone">Tone &amp; Style</label>
+        <select id="clTone">
+          <option value="professional">Professional / Corporate</option>
+          <option value="academic">Academic / Scholarship / MS–PhD</option>
+          <option value="concise">Concise / Direct (Startup &amp; Tech)</option>
+        </select></div>
+    </div>
+    <div class="field">
+      <label for="clHook">Specific reason or highlight <span class="opt">(optional)</span></label>
+      <input type="text" id="clHook" placeholder="e.g. Excited by your climate-resilient breeding pipeline and field phenotyping work">
+    </div>
+    <div class="jm-actions">
+      <button type="button" class="add-btn" id="clGenerateBtn">✨ Draft from my CV</button>
+      <button type="button" class="ghost-btn sm" id="clCopyLetterBtn">Copy Letter</button>
+      <button type="button" class="ghost-btn sm" id="clCopyEmailBtn">Copy Email</button>
+      <button type="button" class="ghost-btn sm" id="clPrintBtn">Print / PDF</button>
+      <button type="button" class="add-btn" id="clDocxBtn">⬇ Save .docx</button>
+    </div>
+    <div class="field" style="margin-top:10px;">
+      <label for="clBody">Cover Letter (editable)</label>
+      <textarea id="clBody" rows="9" placeholder="Click ‘Draft from my CV’ to generate a tailored letter you can refine…"></textarea>
+    </div>
+    <div class="field">
+      <label for="clEmailBody">Short Application Email (Subject + Body)</label>
+      <textarea id="clEmailBody" rows="4" placeholder="Ready-to-paste email subject and concise message…"></textarea>
+    </div>
+  </div>
+</dialog>
+
+<!-- Action Verbs & Measurable Impact Bank -->
+<dialog id="verbsDialog" class="dlg" aria-labelledby="vbTitle">
+  <div class="dlg-head">
+    <h2 id="vbTitle">Action Verbs &amp; Impact Formulas</h2>
+    <button type="button" class="ghost-btn sm" id="vbClose" aria-label="Close">✕</button>
+  </div>
+  <div class="dlg-body">
+    <p class="hint">Click any verb or metric template to insert it into your active text box (or copy to clipboard).</p>
+    <div class="vb-tabs" id="vbTabs" role="tablist"></div>
+    <div class="vb-grid" id="vbGrid"></div>
+    <div class="vb-formulas">
+      <div class="vb-sub">Measurable Bullet Templates</div>
+      <div class="vb-formula-list" id="vbFormulas"></div>
+    </div>
+  </div>
+</dialog>
+
+
+<!-- Smart Import from Existing CV / LinkedIn Text (100% offline parser) -->
+<dialog id="importTextDialog" class="dlg dlg-lg" aria-labelledby="itTitle">
+  <div class="dlg-head">
+    <h2 id="itTitle">Smart Import from CV or LinkedIn Text</h2>
+    <button type="button" class="ghost-btn sm" id="itClose" aria-label="Close">✕</button>
+  </div>
+  <div class="dlg-body">
+    <p class="hint">Copy-paste text from an old PDF, Word CV, or LinkedIn profile. We extract your name, contact info, links, summary, skills, education, and experience locally.</p>
+    <div class="field" style="margin-top:8px;">
+      <label for="itInput">Paste raw CV or LinkedIn text</label>
+      <textarea id="itInput" rows="8" placeholder="Paste your existing resume or LinkedIn profile text here…"></textarea>
+    </div>
+    <div class="checkbox-row" style="margin:8px 0;">
+      <input type="checkbox" id="itOnlyEmpty" checked>
+      <label for="itOnlyEmpty">Only fill empty fields (protect what I already typed)</label>
+    </div>
+    <div class="jm-actions">
+      <button type="button" class="add-btn" id="itApplyBtn">✨ Parse &amp; Fill Form</button>
+      <button type="button" class="ghost-btn sm" id="itClearBtn">Clear</button>
+      <span class="hint" id="itStatus" aria-live="polite"></span>
+    </div>
+  </div>
+</dialog>
+
+<!-- Role-Specific Starter Packs -->
+<dialog id="starterDialog" class="dlg" aria-labelledby="stTitle">
+  <div class="dlg-head">
+    <h2 id="stTitle">Choose a Role Starter Pack</h2>
+    <button type="button" class="ghost-btn sm" id="stClose" aria-label="Close">✕</button>
+  </div>
+  <div class="dlg-body">
+    <p class="hint">Fills empty sections with realistic, ATS-ready wording tailored to your field (your existing filled fields stay untouched).</p>
+    <div class="starter-grid">
+      <button type="button" class="starter-card" data-pack="research">
+        <span class="starter-badge">Academic · MS/PhD</span>
+        <strong>Agriculture &amp; Science Researcher</strong>
+        <span>Field trials, RCBD, R/Python analysis, lab &amp; manuscript prep, Harvard Academic layout.</span>
+      </button>
+      <button type="button" class="starter-card" data-pack="tech">
+        <span class="starter-badge">Software · Data</span>
+        <strong>Developer &amp; Data Analyst</strong>
+        <span>Impact-driven engineering bullets, tech stack, GitHub/portfolio links, Executive Band style.</span>
+      </button>
+      <button type="button" class="starter-card" data-pack="corporate">
+        <span class="starter-badge">Business · Banking</span>
+        <strong>Corporate &amp; Operations</strong>
+        <span>KPI-focused achievements, stakeholder leadership, Excel/BI skills, Classic ATS layout.</span>
+      </button>
+      <button type="button" class="starter-card" data-pack="fresher">
+        <span class="starter-badge">Entry Level</span>
+        <strong>Fresh Graduate / Intern</strong>
+        <span>Education-first, academic projects, workshops, student leadership &amp; clean 1-page format.</span>
+      </button>
+    </div>
+  </div>
+</dialog>
+
+<script src="app.js?v=41"></script>
+<script src="enhance.js?v=41"></script>
+<script src="v3-tools.js?v=41"></script>
+<script src="shield.js?v=41" defer></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {

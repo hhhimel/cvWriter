@@ -1,15 +1,14 @@
-/* CV Builder service worker
-   - App shell precached; stale-while-revalidate so repeat visits are instant AND stay fresh
-   - Google Fonts cached at runtime so the look survives offline
-   - Bump CACHE when shipping changes */
-const CACHE = 'cvbuilder-v2';
-const FONTS = 'cvbuilder-fonts-v1';
+/* CV Builder v3 Service Worker — instant deploy updates + rock-solid offline Word/PDF generation */
+const CACHE = 'cvbuilder-v4-1';
+const STATIC = 'cvbuilder-static-v2';
 const PRECACHE = [
   './',
   './index.html',
-  './styles.css',
-  './app.js',
-  './enhance.js',
+  './styles.css?v=41',
+  './app.js?v=41',
+  './enhance.js?v=41',
+  './v3-tools.js?v=41',
+  './shield.js?v=41',
   './manifest.webmanifest',
   './lib/docx.umd.js',
   './icons/icon-192.png',
@@ -27,7 +26,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== FONTS).map((k) => caches.delete(k))))
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE && k !== STATIC).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
@@ -37,10 +36,14 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
 
-  // Fonts: cache-first
-  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+  // Fonts & heavy immutable DOCX lib / icons: cache-first
+  if (
+    url.hostname === 'fonts.googleapis.com' ||
+    url.hostname === 'fonts.gstatic.com' ||
+    (url.origin === self.location.origin && (/^\/lib\//.test(url.pathname) || /^\/icons\//.test(url.pathname) || url.pathname.endsWith('/lib/docx.umd.js')))
+  ) {
     event.respondWith(
-      caches.open(FONTS).then((cache) =>
+      caches.open(STATIC).then((cache) =>
         cache.match(req).then((hit) => hit || fetch(req).then((res) => {
           if (res && (res.ok || res.type === 'opaque')) cache.put(req, res.clone());
           return res;
@@ -52,19 +55,17 @@ self.addEventListener('fetch', (event) => {
 
   if (url.origin !== self.location.origin) return;
 
-  // Same-origin: stale-while-revalidate, offline fallback to the shell for navigations
+  // App shell (HTML/CSS/JS): network-first so updates arrive immediately, with instant offline fallback
   event.respondWith(
-    caches.open(CACHE).then(async (cache) => {
-      const cached = await cache.match(req, { ignoreSearch: true });
-      const network = fetch(req).then((res) => {
-        if (res && res.ok) cache.put(req, res.clone());
+    fetch(req)
+      .then((res) => {
+        if (res && res.ok) caches.open(CACHE).then((c) => c.put(req, res.clone()));
         return res;
-      }).catch(() => null);
-      if (cached) { event.waitUntil(network); return cached; }
-      const res = await network;
-      if (res) return res;
-      if (req.mode === 'navigate') return (await cache.match('./index.html')) || Response.error();
-      return Response.error();
-    })
+      })
+      .catch(() =>
+        caches.open(CACHE).then((c) =>
+          c.match(req, { ignoreSearch: true }).then((hit) => hit || (req.mode === 'navigate' ? c.match('./index.html') : Response.error()))
+        )
+      )
   );
 });

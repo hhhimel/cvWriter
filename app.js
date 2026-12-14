@@ -24,6 +24,33 @@ const DRAFT_SAVE_MS = 800;
 function esc(s){
   return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
+function fmtRichHtml(s){
+  let out = esc(s);
+  out = out.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+  out = out.replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, '$1<em>$2</em>');
+  return out;
+}
+function parseRichRuns(text, baseOpts = {}){
+  const runs = [];
+  const str = String(text || '');
+  const re = /\*\*([^*\n]+)\*\*|\*([^*\n]+)\*/g;
+  let last = 0, m;
+  while ((m = re.exec(str)) !== null) {
+    if (m.index > last) {
+      runs.push(new docx.TextRun({ ...baseOpts, text: str.slice(last, m.index) }));
+    }
+    if (m[1] !== undefined) {
+      runs.push(new docx.TextRun({ ...baseOpts, text: m[1], bold: true }));
+    } else if (m[2] !== undefined) {
+      runs.push(new docx.TextRun({ ...baseOpts, text: m[2], italics: true }));
+    }
+    last = re.lastIndex;
+  }
+  if (last < str.length || runs.length === 0) {
+    runs.push(new docx.TextRun({ ...baseOpts, text: str.slice(last) }));
+  }
+  return runs;
+}
 function joinList(arr){
   if(arr.length===0) return '';
   if(arr.length===1) return arr[0];
@@ -234,6 +261,13 @@ function buildSectionsHTML(){
       <button type="button" class="add-btn" data-add="custom">+ Add custom section</button>
       <button type="button" class="add-btn" data-suggest="custom">💡 Suggest sample project</button>
     </div>
+    <div class="quick-sec-row" aria-label="Quick add common sections">
+      <span class="hint" style="margin:0;">Quick add:</span>
+      <button type="button" class="qs-chip" data-quick-custom="Publications">+ Publications</button>
+      <button type="button" class="qs-chip" data-quick-custom="Key Projects">+ Projects</button>
+      <button type="button" class="qs-chip" data-quick-custom="Awards &amp; Scholarships">+ Awards</button>
+      <button type="button" class="qs-chip" data-quick-custom="Certifications">+ Certifications</button>
+    </div>
     <div class="suggest-box" id="suggest_custom" style="display:none;"></div>
   `, { editable: false }));
 
@@ -345,7 +379,31 @@ function addEntry(kind, preset){
   const wrap = document.createElement('div');
   wrap.className = 'entry';
   wrap.dataset.kind = kind;
-  wrap.innerHTML = `<button type="button" class="entry-remove" aria-label="Remove">Remove ✕</button>` + entryTemplates[kind]();
+  wrap.innerHTML = `<div class="entry-tools"><button type="button" class="entry-mv" data-emv="up" title="Move entry up" aria-label="Move up">▲</button><button type="button" class="entry-mv" data-emv="down" title="Move entry down" aria-label="Move down">▼</button><button type="button" class="entry-dup" title="Duplicate entry" aria-label="Duplicate">⧉ Copy</button><button type="button" class="entry-remove" aria-label="Remove">Remove ✕</button></div>` + entryTemplates[kind]();
+  wrap.querySelectorAll('.entry-mv').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const dir = btn.dataset.emv;
+      if (dir === 'up' && wrap.previousElementSibling) {
+        wrap.parentNode.insertBefore(wrap, wrap.previousElementSibling);
+      } else if (dir === 'down' && wrap.nextElementSibling) {
+        wrap.parentNode.insertBefore(wrap.nextElementSibling, wrap);
+      } else return;
+      schedulePreviewUpdate();
+      scheduleDraftSave();
+    });
+  });
+  wrap.querySelector('.entry-dup').addEventListener('click', () => {
+    const snap = {};
+    wrap.querySelectorAll('[data-k]').forEach(el => { snap[el.dataset.k] = el.value; });
+    const clone = addEntry(kind, snap);
+    if (clone && wrap.parentNode) {
+      wrap.parentNode.insertBefore(clone, wrap.nextSibling);
+      clone.classList.add('is-new');
+      schedulePreviewUpdate();
+      scheduleDraftSave();
+      if (typeof showToast === 'function') showToast('Entry duplicated');
+    }
+  });
   wrap.querySelector('.entry-remove').addEventListener('click', () => {
     wrap.remove();
     schedulePreviewUpdate();
@@ -1434,7 +1492,10 @@ function collectData(){
       headingUnderline: document.getElementById('headingUnderline')?.checked !== false,
       bodyAlign: document.getElementById('bodyAlign')?.value || 'justify',
       headingAlign: document.getElementById('headingAlign')?.value || 'left',
-      bulletStyle: document.getElementById('bulletStyle')?.value || 'disc'
+      bulletStyle: document.getElementById('bulletStyle')?.value || 'disc',
+      headerLayout: document.getElementById('headerLayout')?.value || 'classic',
+      docStyle: (document.querySelector('input[name="docStyle"]:checked') || {}).value || 'classic',
+      skillsLayout: document.getElementById('skillsLayout')?.value || 'inline'
     },
     template: (document.querySelector('input[name="template"]:checked') || {}).value || 'fresher',
     autoCollapseEmpty: document.getElementById('autoCollapseEmpty').checked,
@@ -1446,9 +1507,12 @@ function collectData(){
     photo: photoDataUrl,
     signature: signatureDataUrl,
     fullName: val('fullName'),
+    headline: val('headline'),
     address: val('address'),
     mobile: val('mobile'),
     email: val('email'),
+    linkedin: val('linkedin'),
+    portfolio: val('portfolio'),
     objective: val('objective'),
     targetRole: val('targetRole'),
     shortBio: val('shortBio'),
@@ -1499,6 +1563,9 @@ function applyData(data, { skipPhoto = false } = {}){
     setSel('bodyAlign', f.bodyAlign);
     setSel('headingAlign', f.headingAlign);
     setSel('bulletStyle', f.bulletStyle);
+    setSel('headerLayout', f.headerLayout);
+    setSel('skillsLayout', f.skillsLayout);
+    if(f.docStyle){ const ds = document.querySelector(`input[name="docStyle"][value="${f.docStyle}"]`); if(ds) ds.checked = true; }
   }
   if(data.template){
     const r = document.querySelector(`input[name="template"][value="${data.template}"]`);
@@ -1525,7 +1592,7 @@ function applyData(data, { skipPhoto = false } = {}){
   });
   refreshHiddenSectionsBar();
 
-  ['fullName','address','mobile','email','objective','targetRole','shortBio','itSkills','nationality','marital','dob'].forEach(id=>{
+  ['fullName','headline','address','mobile','email','linkedin','portfolio','objective','targetRole','shortBio','itSkills','nationality','marital','dob'].forEach(id=>{
     if(data[id] !== undefined){
       const el = document.getElementById(id);
       if(el) el.value = data[id] || '';
@@ -1723,17 +1790,86 @@ function buildTheme(formatting){
     headingUnderline: formatting.headingUnderline !== false,
     bodyAlign: formatting.bodyAlign || 'justify',
     headingAlign: formatting.headingAlign || 'left',
-    bulletStyle: formatting.bulletStyle || 'disc'
+    bulletStyle: formatting.bulletStyle || 'disc',
+    headerLayout: formatting.headerLayout || 'classic',
+    docStyle: formatting.docStyle || 'classic',
+    skillsLayout: formatting.skillsLayout || 'inline'
   };
 }
 
+function hexTint(hex, ratio = 0.91){
+  const clean = String(hex || '1C4532').replace('#', '');
+  if(clean.length !== 6) return 'F2F5F3';
+  const r = parseInt(clean.slice(0,2), 16);
+  const g = parseInt(clean.slice(2,4), 16);
+  const b = parseInt(clean.slice(4,6), 16);
+  const mix = (c) => Math.min(255, Math.round(c + (255 - c) * ratio)).toString(16).padStart(2, '0');
+  return (mix(r) + mix(g) + mix(b)).toUpperCase();
+}
+function splitRowDocx(leftText, rightText, opts = {}){
+  const { Paragraph, TextRun, TabStopType, TabStopPosition } = docx;
+  const contentWidth = THEME.pageSize.width - (THEME.marginTwip * 2);
+  const children = parseRichRuns(leftText, {
+    size: opts.size || THEME.sizes.body,
+    bold: !!opts.bold,
+    italics: !!opts.italics,
+    color: opts.color,
+    font: THEME.font
+  });
+  if(rightText){
+    children.push(new TextRun({ text: '\t', size: opts.rightSize || THEME.sizes.body, font: THEME.font }));
+    children.push(new TextRun({
+      text: String(rightText),
+      size: opts.rightSize || Math.max(18, THEME.sizes.body - 1),
+      bold: !!opts.rightBold,
+      italics: !!opts.rightItalics,
+      color: opts.rightColor || '555555',
+      font: THEME.font
+    }));
+  }
+  return new Paragraph({
+    spacing: { before: opts.before || 0, after: opts.after !== undefined ? opts.after : Math.round(THEME.para.afterPlain * 0.45) },
+    tabStops: rightText ? [{ type: TabStopType.RIGHT, position: contentWidth }] : undefined,
+    children
+  });
+}
 function heading(text){
-  const { Paragraph, TextRun, BorderStyle } = docx;
+  const { Paragraph, TextRun, BorderStyle, ShadingType } = docx;
+  const ds = THEME.docStyle || 'classic';
   const label = THEME.headingUpper ? String(text).toUpperCase() : String(text);
-  const border = THEME.headingUnderline
-    ? { bottom: { style: BorderStyle.SINGLE, size: 4, color: THEME.color, space: 1 } }
-    : undefined;
   const headAlign = THEME.headingAlign === 'center' ? docx.AlignmentType.CENTER : docx.AlignmentType.LEFT;
+  if(ds === 'executive'){
+    return new Paragraph({
+      spacing: { before: THEME.para.before + 40, after: THEME.para.afterHead + 20 },
+      shading: { type: ShadingType.CLEAR, color: 'auto', fill: hexTint(THEME.color, 0.91) },
+      border: { left: { style: BorderStyle.SINGLE, size: 18, color: THEME.color, space: 6 } },
+      alignment: headAlign,
+      children: [ new TextRun({
+        text: ' ' + label,
+        bold: THEME.headingBold,
+        size: THEME.sizes.heading,
+        color: THEME.color,
+        font: THEME.font
+      }) ]
+    });
+  }
+  if(ds === 'harvard'){
+    return new Paragraph({
+      spacing: { before: THEME.para.before + 20, after: THEME.para.afterHead },
+      border: { bottom: { style: BorderStyle.DOUBLE, size: 4, color: THEME.color, space: 2 } },
+      alignment: headAlign,
+      children: [ new TextRun({
+        text: label,
+        bold: THEME.headingBold,
+        size: THEME.sizes.heading,
+        color: THEME.color,
+        font: THEME.font
+      }) ]
+    });
+  }
+  const border = THEME.headingUnderline
+    ? { bottom: { style: BorderStyle.SINGLE, size: ds === 'minimal-bar' ? 2 : 4, color: ds === 'minimal-bar' ? 'CCCCCC' : THEME.color, space: 1 } }
+    : undefined;
   return new Paragraph({
     spacing: { before: THEME.para.before, after: THEME.para.afterHead },
     border,
@@ -1742,37 +1878,31 @@ function heading(text){
       text: label,
       bold: THEME.headingBold,
       size: THEME.sizes.heading,
-      color: THEME.color,
+      color: ds === 'minimal-bar' ? '222222' : THEME.color,
       font: THEME.font
     }) ]
   });
 }
 function bullet(text, opts={}){
-  const { Paragraph, TextRun } = docx;
+  const { Paragraph } = docx;
   const style = THEME.bulletStyle || 'disc';
+  const runs = parseRichRuns(text, {
+    size: THEME.sizes.body,
+    bold: !!opts.bold,
+    italics: !!opts.italics,
+    font: THEME.font
+  });
   if(style === 'none'){
     return new Paragraph({
       spacing: { after: THEME.para.afterBody },
       indent: { left: docx.convertInchesToTwip(THEME.indentIn) },
-      children: [ new TextRun({
-        text,
-        size: THEME.sizes.body,
-        bold: !!opts.bold,
-        italics: !!opts.italics,
-        font: THEME.font
-      }) ]
+      children: runs
     });
   }
   return new Paragraph({
     numbering: { reference: NUMBERING_REF, level: 0 },
     spacing: { after: THEME.para.afterBody },
-    children: [ new TextRun({
-      text,
-      size: THEME.sizes.body,
-      bold: !!opts.bold,
-      italics: !!opts.italics,
-      font: THEME.font
-    }) ]
+    children: runs
   });
 }
 function bodyAlignType(){
@@ -1787,13 +1917,12 @@ function plain(text, opts={}){
   return new Paragraph({
     spacing: { after },
     alignment: opts.align !== undefined ? opts.align : bodyAlignType(),
-    children: [ new TextRun({
-      text,
+    children: parseRichRuns(text, {
       size: opts.size || THEME.sizes.body,
       bold: !!opts.bold,
       italics: !!opts.italics,
       font: THEME.font
-    }) ]
+    })
   });
 }
 async function dataUrlToImage(dataUrl, box){
@@ -1811,8 +1940,23 @@ const DOCX_SECTION_RENDERERS = {
   education: (data, push) => {
     if(!data.education.length) return;
     push(heading(data.headings.education));
-    data.education.forEach(e=>{
-      push(bullet([e.degree, e.institution, e.result, e.year].filter(Boolean).join(', ')));
+    data.education.forEach((e, idx) => {
+      const topLeft = e.degree || e.institution || '';
+      const subParts = e.degree ? [e.institution, e.result].filter(Boolean) : [e.result].filter(Boolean);
+      if(topLeft || e.year) {
+        push(splitRowDocx(topLeft, e.year, {
+          bold: THEME.jobTitleBold,
+          before: idx > 0 ? 70 : 0,
+          after: subParts.length ? 20 : THEME.para.afterBody
+        }));
+      }
+      if(subParts.length) {
+        push(plain(subParts.join('  ·  '), {
+          italics: THEME.companyItalic,
+          after: THEME.para.afterBody,
+          align: docx.AlignmentType.LEFT
+        }));
+      }
     });
   },
   training: (data, push) => {
@@ -1823,17 +1967,44 @@ const DOCX_SECTION_RENDERERS = {
   skills: (data, push) => {
     if(!data.skills.length) return;
     push(heading(data.headings.skills));
-    data.skills.forEach(s=>{
-      const line = s.level ? `${s.text} (${s.level})` : s.text;
-      push(bullet(line));
-    });
+    const items = data.skills.map(s => s.level ? `${s.text} (${s.level})` : s.text).filter(Boolean);
+    const layout = THEME.skillsLayout || 'inline';
+    if(layout === 'inline') {
+      push(plain(items.join('  ·  '), { align: docx.AlignmentType.LEFT }));
+    } else if(layout === 'grid' && items.length >= 2) {
+      const noBorder = {
+        top: { style: docx.BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+        bottom: { style: docx.BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+        left: { style: docx.BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+        right: { style: docx.BorderStyle.NONE, size: 0, color: 'FFFFFF' }
+      };
+      const rows = [];
+      for(let i = 0; i < items.length; i += 2) {
+        const left = items[i] ? '• ' + items[i] : '';
+        const right = items[i + 1] ? '• ' + items[i + 1] : '';
+        rows.push(new docx.TableRow({
+          children: [
+            new docx.TableCell({ width: { size: 50, type: docx.WidthType.PERCENTAGE }, borders: noBorder, children: [plain(left, { after: 30, align: docx.AlignmentType.LEFT })] }),
+            new docx.TableCell({ width: { size: 50, type: docx.WidthType.PERCENTAGE }, borders: noBorder, children: [plain(right, { after: 30, align: docx.AlignmentType.LEFT })] })
+          ]
+        }));
+      }
+      push(new docx.Table({ width: { size: 100, type: docx.WidthType.PERCENTAGE }, rows }));
+    } else {
+      items.forEach(line => push(bullet(line)));
+    }
   },
   experience: (data, push) => {
     if(!data.experience.length) return;
     push(heading(data.headings.experience));
-    data.experience.forEach(w=>{
-      const titleLine = [w.position, w.duration].filter(Boolean).join('   —   ');
-      if(titleLine) push(plain(titleLine, { bold: THEME.jobTitleBold, after: Math.round(THEME.para.afterPlain * 0.55), align: docx.AlignmentType.LEFT }));
+    data.experience.forEach((w, idx) => {
+      if(w.position || w.duration) {
+        push(splitRowDocx(w.position || w.company || '', w.duration, {
+          bold: THEME.jobTitleBold,
+          before: idx > 0 ? 80 : 0,
+          after: Math.round(THEME.para.afterPlain * 0.45)
+        }));
+      }
       const companyLine = [w.company, w.location].filter(Boolean).join(', ');
       if(companyLine) push(plain(companyLine, { italics: THEME.companyItalic, after: THEME.para.afterBody, align: docx.AlignmentType.LEFT }));
       if(w.description) w.description.split('\n').map(s=>s.trim()).filter(Boolean).forEach(line=> push(bullet(line)));
@@ -1881,15 +2052,39 @@ const DOCX_SECTION_RENDERERS = {
     }
     if(!data.references.length) return;
     push(heading(data.headings.references));
-    data.references.forEach((r,i)=>{
-      if(r.name) push(plain(r.name, {bold:true, after:20}));
-      if(r.designation) push(plain(r.designation, {after:20}));
-      if(r.organization) push(plain(r.organization, {after:20}));
-      if(r.address) push(plain(r.address, {after:20}));
-      if(r.phone) push(plain('Phone: ' + r.phone, {after:20}));
-      if(r.email) push(plain('Email: ' + r.email, {after:20}));
-      if(i < data.references.length-1) push(plain('', {after:48}));
-    });
+    const refParas = (r) => {
+      const ps = [];
+      if(r.name) ps.push(plain(r.name, {bold:true, after:18, align: docx.AlignmentType.LEFT}));
+      if(r.designation) ps.push(plain(r.designation, {after:18, align: docx.AlignmentType.LEFT}));
+      if(r.organization) ps.push(plain(r.organization, {after:18, align: docx.AlignmentType.LEFT}));
+      if(r.address) ps.push(plain(r.address, {after:18, align: docx.AlignmentType.LEFT}));
+      if(r.phone) ps.push(plain('Phone: ' + r.phone, {after:18, align: docx.AlignmentType.LEFT}));
+      if(r.email) ps.push(plain('Email: ' + r.email, {after:18, align: docx.AlignmentType.LEFT}));
+      if(!ps.length) ps.push(plain('', {after:0}));
+      return ps;
+    };
+    if(data.references.length >= 2) {
+      const noBorder = {
+        top: { style: docx.BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+        bottom: { style: docx.BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+        left: { style: docx.BorderStyle.NONE, size: 0, color: 'FFFFFF' },
+        right: { style: docx.BorderStyle.NONE, size: 0, color: 'FFFFFF' }
+      };
+      const rows = [];
+      for(let i = 0; i < data.references.length; i += 2) {
+        const c1 = refParas(data.references[i]);
+        const c2 = data.references[i + 1] ? refParas(data.references[i + 1]) : [plain('', {after:0})];
+        rows.push(new docx.TableRow({
+          children: [
+            new docx.TableCell({ width: { size: 50, type: docx.WidthType.PERCENTAGE }, borders: noBorder, children: c1 }),
+            new docx.TableCell({ width: { size: 50, type: docx.WidthType.PERCENTAGE }, borders: noBorder, children: c2 })
+          ]
+        }));
+      }
+      push(new docx.Table({ width: { size: 100, type: docx.WidthType.PERCENTAGE }, rows }));
+    } else {
+      refParas(data.references[0]).forEach(push);
+    }
   }
 };
 
@@ -1904,12 +2099,46 @@ async function buildDocx(data){
   const children = [];
   const push = (p) => children.push(p);
 
-  // Header: contact left, photo top-right
+  // Header: supports Classic Left, Compact Inline, and Modern Centered + Headline & Links
+  const cleanLink = (u) => String(u || '').trim().replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
+  const hLayout = THEME.headerLayout || 'classic';
+  const hAlign = ((hLayout === 'centered' || THEME.docStyle === 'harvard') && !data.photo) ? docx.AlignmentType.CENTER : docx.AlignmentType.LEFT;
   const headerParas = [];
-  if(data.fullName) headerParas.push(plain(data.fullName, { bold: THEME.nameBold, size: THEME.sizes.name, after: Math.round(THEME.para.afterPlain * 1.1), align: docx.AlignmentType.LEFT }));
-  if(data.address) headerParas.push(plain('Address: ' + data.address, { after:30, align: docx.AlignmentType.LEFT }));
-  if(data.mobile) headerParas.push(plain('Mobile: ' + data.mobile, { after:30, align: docx.AlignmentType.LEFT }));
-  if(data.email) headerParas.push(plain('Email: ' + data.email, { after:30, align: docx.AlignmentType.LEFT }));
+  if(data.fullName) {
+    headerParas.push(plain(data.fullName, {
+      bold: THEME.nameBold,
+      size: THEME.sizes.name,
+      after: data.headline ? 30 : Math.round(THEME.para.afterPlain * 1.1),
+      align: hAlign
+    }));
+  }
+  if(data.headline) {
+    headerParas.push(new docx.Paragraph({
+      alignment: hAlign,
+      spacing: { after: 60 },
+      children: [ new docx.TextRun({ text: data.headline, size: THEME.sizes.body, color: THEME.color, bold: true, font: THEME.font }) ]
+    }));
+  }
+  if(hLayout === 'compact' || hLayout === 'centered') {
+    const contactLine1 = [data.address, data.mobile, data.email].filter(Boolean).join('  ·  ');
+    const contactLine2 = [cleanLink(data.linkedin), cleanLink(data.portfolio)].filter(Boolean).join('  ·  ');
+    if(contactLine1) headerParas.push(plain(contactLine1, { after: contactLine2 ? 25 : 40, align: hAlign }));
+    if(contactLine2) headerParas.push(new docx.Paragraph({
+      alignment: hAlign,
+      spacing: { after: 40 },
+      children: [ new docx.TextRun({ text: contactLine2, size: Math.max(18, THEME.sizes.body - 1), color: THEME.color, font: THEME.font }) ]
+    }));
+  } else {
+    if(data.address) headerParas.push(plain('Address: ' + data.address, { after:30, align: docx.AlignmentType.LEFT }));
+    if(data.mobile) headerParas.push(plain('Mobile: ' + data.mobile, { after:30, align: docx.AlignmentType.LEFT }));
+    if(data.email) headerParas.push(plain('Email: ' + data.email, { after:30, align: docx.AlignmentType.LEFT }));
+    const linksLine = [cleanLink(data.linkedin), cleanLink(data.portfolio)].filter(Boolean).join('  ·  ');
+    if(linksLine) headerParas.push(new docx.Paragraph({
+      alignment: docx.AlignmentType.LEFT,
+      spacing: { after: 35 },
+      children: [ new docx.TextRun({ text: linksLine, size: Math.max(18, THEME.sizes.body - 1), color: THEME.color, font: THEME.font }) ]
+    }));
+  }
   if(headerParas.length === 0) headerParas.push(new docx.Paragraph({ children: [] }));
 
   if(data.photo){
@@ -2028,38 +2257,83 @@ function buildPrintHTML(data){
   const px = PRINT_PX[data.formatting.textSize] || PRINT_PX.standard;
   const font = theme.font;
   const color = '#' + theme.color;
-  const pad = theme.marginMm;
+  const ds = theme.docStyle || 'classic';
   const lh = theme.para.lineH;
   const headWeight = theme.headingBold ? 700 : 400;
   const headTransform = theme.headingUpper ? 'uppercase' : 'none';
-  const headBorder = theme.headingUnderline ? `border-bottom:1.5px solid ${color};padding-bottom:3px;` : '';
   const headMargin = `${Math.round(theme.para.before / 20)}px 0 ${Math.round(theme.para.afterHead / 20)}px`;
   const indentPx = Math.round(theme.indentIn * 96);
   const headAlignCss = theme.headingAlign === 'center' ? 'text-align:center;' : 'text-align:left;';
   const bodyAlignCss = theme.bodyAlign === 'center' ? 'text-align:center;' : (theme.bodyAlign === 'justify' ? 'text-align:justify;' : 'text-align:left;');
   const bulletChar = theme.bulletStyle === 'dash' ? '–' : (theme.bulletStyle === 'none' ? '' : '•');
-  const sectionHeading = (title) => `<div style="font-weight:${headWeight};text-transform:${headTransform};font-size:${px.heading}pt;color:${color};${headBorder}margin:${headMargin};${headAlignCss}">${esc(title)}</div>`;
+  const tintBg = '#' + hexTint(theme.color, 0.92);
+
+  const sectionHeading = (title) => {
+    if(ds === 'executive'){
+      return `<div style="font-weight:${headWeight};text-transform:${headTransform};font-size:${px.heading}pt;color:${color};background:${tintBg};border-left:3.5px solid ${color};padding:3px 8px;border-radius:0 3px 3px 0;margin:${Math.round(theme.para.before / 18) + 2}px 0 ${Math.round(theme.para.afterHead / 18) + 2}px;${headAlignCss}letter-spacing:0.03em;">${esc(title)}</div>`;
+    }
+    if(ds === 'harvard'){
+      return `<div style="font-weight:${headWeight};text-transform:${headTransform};font-size:${px.heading}pt;color:${color};border-bottom:2.5px double ${color};padding-bottom:2px;margin:${headMargin};${headAlignCss}letter-spacing:0.04em;">${esc(title)}</div>`;
+    }
+    if(ds === 'minimal-bar'){
+      return `<div style="font-weight:${headWeight};text-transform:${headTransform};font-size:${Math.max(9.5, px.heading - 0.8)}pt;color:#222;border-bottom:1px solid #d4d4d8;padding-bottom:3px;margin:${headMargin};${headAlignCss}letter-spacing:0.09em;">${esc(title)}</div>`;
+    }
+    const headBorder = theme.headingUnderline ? `border-bottom:1.5px solid ${color};padding-bottom:3px;` : '';
+    return `<div style="font-weight:${headWeight};text-transform:${headTransform};font-size:${px.heading}pt;color:${color};${headBorder}margin:${headMargin};${headAlignCss}">${esc(title)}</div>`;
+  };
   const bulletLine = (text) => {
     const prefix = bulletChar ? `${bulletChar}&nbsp; ` : '';
-    return `<div style="margin:0 0 ${Math.max(2, theme.para.afterBody / 12)}px 0;padding-left:${indentPx}px;${bodyAlignCss}">${prefix}${esc(text)}</div>`;
+    return `<div style="margin:0 0 ${Math.max(2, theme.para.afterBody / 12)}px 0;padding-left:${indentPx}px;text-indent:${bulletChar ? '-10px' : '0'};${bodyAlignCss}">${prefix}${fmtRichHtml(text)}</div>`;
   };
-  const bodyBlock = (text) => `<div style="${bodyAlignCss} white-space:pre-wrap;">${esc(text)}</div>`;
-  const bodyParaLine = (htmlInner) => `<div style="${bodyAlignCss}">${htmlInner}</div>`;
+  const bodyBlock = (text) => `<div style="${bodyAlignCss} white-space:pre-wrap;">${fmtRichHtml(text)}</div>`;
+  const splitRowHtml = (leftHtml, rightText, extraStyle = '') => {
+    return `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px;${extraStyle}"><span style="min-width:0;">${leftHtml}</span>${rightText ? `<span style="flex-shrink:0;color:#555;font-size:${Math.max(9, px.body - 0.6)}pt;font-weight:500;white-space:nowrap;">${esc(rightText)}</span>` : ''}</div>`;
+  };
 
   const PRINT_RENDERERS = {
     objective: (d) => !d.objective ? '' : sectionHeading(d.headings.objective) + bodyBlock(d.objective),
-    education: (d) => !d.education.length ? '' : sectionHeading(d.headings.education) + d.education.map(e=>bulletLine([e.degree,e.institution,e.result,e.year].filter(Boolean).join(', '))).join(''),
+    education: (d) => {
+      if(!d.education.length) return '';
+      let h = sectionHeading(d.headings.education);
+      d.education.forEach((e, idx) => {
+        const topLeft = e.degree || e.institution || '';
+        const subParts = e.degree ? [e.institution, e.result].filter(Boolean) : [e.result].filter(Boolean);
+        h += `<div style="break-inside:avoid;page-break-inside:avoid;">`;
+        if(topLeft || e.year) {
+          h += splitRowHtml(`<span style="font-weight:${theme.jobTitleBold ? 700 : 400};">${fmtRichHtml(topLeft)}</span>`, e.year, `margin-top:${idx ? 6 : 2}px;`);
+        }
+        if(subParts.length) {
+          h += `<div style="font-style:${theme.companyItalic ? 'italic' : 'normal'};color:#333;margin-bottom:4px;text-align:left;">${subParts.map(fmtRichHtml).join(' &nbsp;·&nbsp; ')}</div>`;
+        }
+        h += `</div>`;
+      });
+      return h;
+    },
     training: (d) => !d.training.length ? '' : sectionHeading(d.headings.training) + d.training.map(t=>bulletLine(t.text)).join(''),
-    skills: (d) => !d.skills.length ? '' : sectionHeading(d.headings.skills) + d.skills.map(s=>bulletLine(s.level ? `${s.text} (${s.level})` : s.text)).join(''),
+    skills: (d) => {
+      if(!d.skills.length) return '';
+      const items = d.skills.map(s => s.level ? `${s.text} (${s.level})` : s.text).filter(Boolean);
+      const layout = theme.skillsLayout || 'inline';
+      if(layout === 'inline') {
+        return sectionHeading(d.headings.skills) + `<div style="text-align:left;line-height:${lh + 0.08};">${items.map(fmtRichHtml).join(' &nbsp;·&nbsp; ')}</div>`;
+      }
+      if(layout === 'grid') {
+        return sectionHeading(d.headings.skills) + `<div style="display:grid;grid-template-columns:1fr 1fr;gap:3px 16px;text-align:left;">${items.map(x => `<div>• ${fmtRichHtml(x)}</div>`).join('')}</div>`;
+      }
+      return sectionHeading(d.headings.skills) + items.map(bulletLine).join('');
+    },
     experience: (d) => {
       if(!d.experience.length) return '';
       let h = sectionHeading(d.headings.experience);
-      d.experience.forEach(w=>{
-        const titleLine = [w.position, w.duration].filter(Boolean).map(esc).join('&nbsp;&nbsp;—&nbsp;&nbsp;');
-        if(titleLine) h += `<div style="font-weight:${theme.jobTitleBold ? 700 : 400};margin-top:6px;text-align:left;">${titleLine}</div>`;
-        const companyLine = [w.company, w.location].filter(Boolean).map(esc).join(', ');
-        if(companyLine) h += `<div style="font-style:${theme.companyItalic ? 'italic' : 'normal'};margin-bottom:4px;text-align:left;">${companyLine}</div>`;
+      d.experience.forEach((w, idx) => {
+        h += `<div style="break-inside:avoid;page-break-inside:avoid;">`;
+        if(w.position || w.duration) {
+          h += splitRowHtml(`<span style="font-weight:${theme.jobTitleBold ? 700 : 400};">${fmtRichHtml(w.position || w.company || '')}</span>`, w.duration, `margin-top:${idx ? 7 : 2}px;`);
+        }
+        const companyLine = [w.company, w.location].filter(Boolean).map(fmtRichHtml).join(', ');
+        if(companyLine) h += `<div style="font-style:${theme.companyItalic ? 'italic' : 'normal'};color:#333;margin-bottom:4px;text-align:left;">${companyLine}</div>`;
         if(w.description) w.description.split('\n').map(s=>s.trim()).filter(Boolean).forEach(line=> h += bulletLine(line));
+        h += `</div>`;
       });
       return h;
     },
@@ -2079,53 +2353,76 @@ function buildPrintHTML(data){
     personalInfo: (d) => {
       if(!(d.dob || d.nationality || d.marital || d.extraInfo.length)) return '';
       let h = sectionHeading(d.headings.personalInfo);
-      if(d.dob) h += `<div>Date of Birth: ${esc(formatDate(d.dob))}</div>`;
-      if(d.nationality) h += `<div>Nationality: ${esc(d.nationality)}</div>`;
-      if(d.marital) h += `<div>Marital Status: ${esc(d.marital)}</div>`;
-      d.extraInfo.forEach(f=>{ if(f.label || f.value) h += `<div>${esc([f.label,f.value].filter(Boolean).join(': '))}</div>`; });
+      if(d.dob) h += `<div><strong>Date of Birth:</strong> ${esc(formatDate(d.dob))}</div>`;
+      if(d.nationality) h += `<div><strong>Nationality:</strong> ${esc(d.nationality)}</div>`;
+      if(d.marital) h += `<div><strong>Marital Status:</strong> ${esc(d.marital)}</div>`;
+      d.extraInfo.forEach(f=>{ if(f.label || f.value) h += `<div>${f.label ? `<strong>${esc(f.label)}:</strong> ` : ''}${esc(f.value || '')}</div>`; });
       return h;
     },
     references: (d) => {
       if(d.refUponRequest) return sectionHeading(d.headings.references) + `<div>Available upon request.</div>`;
       if(!d.references.length) return '';
       let h = sectionHeading(d.headings.references);
-      d.references.forEach(r=>{
-        if(r.name) h += `<div style="font-weight:700;">${esc(r.name)}</div>`;
-        if(r.designation) h += `<div>${esc(r.designation)}</div>`;
-        if(r.organization) h += `<div>${esc(r.organization)}</div>`;
-        if(r.address) h += `<div>${esc(r.address)}</div>`;
-        if(r.phone) h += `<div>Phone: ${esc(r.phone)}</div>`;
-        if(r.email) h += `<div>Email: ${esc(r.email)}</div>`;
-        h += `<div style="height:8px;"></div>`;
-      });
+      const refCard = (r) => {
+        let c = '<div style="min-width:0;">';
+        if(r.name) c += `<div style="font-weight:700;">${esc(r.name)}</div>`;
+        if(r.designation) c += `<div>${esc(r.designation)}</div>`;
+        if(r.organization) c += `<div>${esc(r.organization)}</div>`;
+        if(r.address) c += `<div>${esc(r.address)}</div>`;
+        if(r.phone) c += `<div>Phone: ${esc(r.phone)}</div>`;
+        if(r.email) c += `<div>Email: ${esc(r.email)}</div>`;
+        return c + '</div>';
+      };
+      if(d.references.length >= 2) {
+        h += `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;text-align:left;">${d.references.map(refCard).join('')}</div>`;
+      } else {
+        h += refCard(d.references[0]);
+      }
       return h;
     }
   };
 
   let h = `<div style="font-family:'${font}',sans-serif;color:#111;max-width:100%;margin:0;padding:0;font-size:${px.body}pt;line-height:${lh};">`;
   {
+    const cleanLink = (u) => String(u || '').trim().replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '');
+    const hLayout = (ds === 'harvard' && !data.photo) ? 'centered' : (theme.headerLayout || 'classic');
+    const isCentered = (hLayout === 'centered' && !data.photo);
+    const alignStyle = isCentered ? 'text-align:center;' : 'text-align:left;';
     let contact = '';
-    if(data.fullName) contact += `<div style="font-weight:${theme.nameBold ? 700 : 400};font-size:${px.name}pt;margin-bottom:4px;">${esc(data.fullName)}</div>`;
-    if(data.address) contact += `<div>Address: ${esc(data.address)}</div>`;
-    if(data.mobile) contact += `<div>Mobile: ${esc(data.mobile)}</div>`;
-    if(data.email) contact += `<div>Email: ${esc(data.email)}</div>`;
-    if(data.photo){
-      h += `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:10px;">`;
-      h += `<div style="flex:1;min-width:0;">${contact}</div>`;
-      h += `<img src="${data.photo}" style="width:92px;height:118px;object-fit:cover;flex-shrink:0;border-radius:2px;" alt="">`;
-      h += `</div>`;
+    if(data.fullName) contact += `<div style="font-weight:${theme.nameBold ? 700 : 400};font-size:${px.name}pt;margin-bottom:${data.headline ? 2 : 4}px;color:${ds === 'executive' ? color : '#111'};${alignStyle}">${esc(data.fullName)}</div>`;
+    if(data.headline) contact += `<div style="font-weight:600;color:${color};margin-bottom:5px;${alignStyle}">${esc(data.headline)}</div>`;
+    if(hLayout === 'compact' || hLayout === 'centered') {
+      const c1 = [data.address, data.mobile, data.email].filter(Boolean).map(esc).join(' &nbsp;·&nbsp; ');
+      const c2 = [cleanLink(data.linkedin), cleanLink(data.portfolio)].filter(Boolean).map(esc).join(' &nbsp;·&nbsp; ');
+      if(c1) contact += `<div style="${alignStyle}">${c1}</div>`;
+      if(c2) contact += `<div style="color:${color};font-size:${Math.max(9.2, px.body - 0.5)}pt;margin-top:2px;${alignStyle}">${c2}</div>`;
     } else {
-      h += contact ? contact + `<div style="margin-bottom:6px;"></div>` : '';
+      if(data.address) contact += `<div>Address: ${esc(data.address)}</div>`;
+      if(data.mobile) contact += `<div>Mobile: ${esc(data.mobile)}</div>`;
+      if(data.email) contact += `<div>Email: ${esc(data.email)}</div>`;
+      const links = [cleanLink(data.linkedin), cleanLink(data.portfolio)].filter(Boolean).map(esc).join(' &nbsp;·&nbsp; ');
+      if(links) contact += `<div style="color:${color};font-size:${Math.max(9.2, px.body - 0.5)}pt;margin-top:2px;">${links}</div>`;
+    }
+    const headerWrapStyle = ds === 'executive'
+      ? `background:${tintBg};border-bottom:2px solid ${color};padding:10px 14px;border-radius:4px;margin-bottom:10px;`
+      : (ds === 'harvard' ? `border-bottom:1.5px solid #222;padding-bottom:8px;margin-bottom:10px;` : 'margin-bottom:8px;');
+    if(data.photo){
+      h += `<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:16px;${headerWrapStyle}">`;
+      h += `<div style="flex:1;min-width:0;">${contact}</div>`;
+      h += `<img src="${data.photo}" style="width:92px;height:118px;object-fit:cover;flex-shrink:0;border-radius:3px;" alt="">`;
+      h += `</div>`;
+    } else if(contact) {
+      h += `<div style="${headerWrapStyle}">${contact}</div>`;
     }
   }
 
   const sectionsHtml = data.sectionOrder.map(key => (PRINT_RENDERERS[key] ? PRINT_RENDERERS[key](data) : '')).join('');
-  if(!data.photo && !data.fullName && !data.address && !data.mobile && !data.email && !sectionsHtml.trim()){
+  if(!data.photo && !data.fullName && !data.headline && !data.address && !data.mobile && !data.email && !data.linkedin && !data.portfolio && !sectionsHtml.trim()){
     h += `<div style="color:#999;font-style:italic;">Start filling in the form to see your CV take shape here…</div>`;
   } else h += sectionsHtml;
 
   if(data.includeDeclaration && data.declarationText){
-    h += `<div style="margin-top:18px;${bodyAlignCss}">${esc(data.declarationText)}</div>`;
+    h += `<div style="margin-top:18px;${bodyAlignCss}">${fmtRichHtml(data.declarationText)}</div>`;
   }
   if(data.includeSignature && (data.fullName || data.signature)){
     h += `<div style="margin-top:14px;text-align:left;">`;

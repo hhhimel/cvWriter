@@ -88,7 +88,7 @@
     const lines = [];
     exp.forEach((e) => (e.description || '').split('\n').map((x) => x.trim()).filter(Boolean).forEach((l) => lines.push(l)));
     if (lines.length) {
-      const verbLines = lines.filter((l) => VERBS.test(l.replace(/^[\-•–\s]+/, ''))).length;
+      const verbLines = lines.filter((l) => VERBS.test(l.replace(/^[\-•–*\s]+/, ''))).length;
       const ratio = verbLines / lines.length;
       add('verbs', 8, ratio >= 0.6 ? 'ok' : 'warn',
         ratio >= 0.6 ? 'Bullets start with action verbs' : 'Start more bullets with action verbs',

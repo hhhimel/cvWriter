@@ -10,10 +10,10 @@
   --danger:#9A3B2E;
   --radius:10px;
   --radius-sm:7px;
-  --field:var(--field);
+  --field:#FFFFFF;
   --surface:#FFFFFF;
   --stage:#E8E6E0;
-  --seal-hover:var(--seal-hover);
+  --seal-hover:#143325;
   --on-seal:#FFFFFF;
   --ok:#2F7A4F;
   --warn:#B7791F;
@@ -290,7 +290,7 @@ label{
   .row.cols-2,.row.cols-3{grid-template-columns:1fr;}
 }
 
-input[type=text],input[type=email],input[type=tel],input[type=date],input[type=number],textarea,select{
+input[type=text],input[type=email],input[type=tel],input[type=url],input[type=date],input[type=number],textarea,select{
   width:100%;
   font-family:'Inter',sans-serif;
   font-size:14.5px;
@@ -1137,3 +1137,741 @@ input::placeholder,textarea::placeholder{color:color-mix(in srgb,var(--ink-soft)
 .radio-card .rc-desc{font-weight:400;}
 .masthead{background:color-mix(in srgb, var(--paper) 94%, transparent);}
 @media (max-width:980px){ .toast{bottom:calc(96px + env(safe-area-inset-bottom));} }
+
+
+/* =========================================================
+   CV Builder v3 — Companion Tools, Entry Actions & All-Device Polish
+   ========================================================= */
+.opt { font-weight: 400; color: var(--ink-soft); font-size: 12px; }
+
+/* Masthead highlighted action button (Job Match) */
+.mast-btn.mast-accent {
+  border-color: color-mix(in srgb, var(--seal) 45%, var(--line));
+  background: color-mix(in srgb, var(--seal) 10%, transparent);
+  color: var(--ink);
+  font-weight: 600;
+}
+.mast-btn.mast-accent:hover {
+  background: color-mix(in srgb, var(--seal) 18%, transparent);
+}
+
+/* Duplicate + Remove entry actions */
+.entry-tools {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  z-index: 2;
+}
+.entry-tools .entry-remove {
+  position: static !important;
+  top: auto !important;
+  right: auto !important;
+}
+.entry-dup {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--paper-raised);
+  color: var(--ink-soft);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color .15s, color .15s, background .15s;
+}
+.entry-dup:hover {
+  border-color: var(--seal);
+  color: var(--seal);
+  background: color-mix(in srgb, var(--seal) 8%, transparent);
+}
+
+/* Fit 1-page preview button */
+.fit1p-btn {
+  padding: 4px 8px !important;
+  font-size: 11.5px !important;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+/* Larger modal for Job Match & Cover Letter */
+.dlg.dlg-lg {
+  width: min(680px, calc(100vw - 24px));
+  max-height: min(88svh, 760px);
+}
+.dlg.dlg-lg .dlg-body {
+  overflow-y: auto;
+  max-height: calc(min(88svh, 760px) - 60px);
+  overscroll-behavior: contain;
+}
+
+/* ATS Job Match UI */
+.jm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+.jm-results {
+  margin-top: 14px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.jm-score-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--seal) 6%, var(--paper));
+  margin-bottom: 12px;
+}
+.jm-ring {
+  --pct: 0;
+  width: 60px;
+  height: 60px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: conic-gradient(var(--seal) calc(var(--pct) * 1%), color-mix(in srgb, var(--line) 80%, transparent) 0);
+  position: relative;
+}
+.jm-ring[data-level="mid"] {
+  background: conic-gradient(#d97706 calc(var(--pct) * 1%), color-mix(in srgb, var(--line) 80%, transparent) 0);
+}
+.jm-ring[data-level="low"] {
+  background: conic-gradient(#dc2626 calc(var(--pct) * 1%), color-mix(in srgb, var(--line) 80%, transparent) 0);
+}
+.jm-ring::before {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border-radius: 50%;
+  background: var(--paper-raised);
+}
+.jm-ring strong {
+  position: relative;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+.jm-verdict {
+  font-weight: 700;
+  font-size: 14px;
+  margin-bottom: 2px;
+}
+.jm-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.jm-box {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--paper-raised);
+}
+.jm-box h3 {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--ink-soft);
+  margin: 0 0 8px;
+  display: flex;
+  justify-content: space-between;
+}
+.jm-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.jm-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 500;
+  border: 1px solid transparent;
+}
+.jm-chip.hit {
+  background: rgba(16, 185, 129, 0.14);
+  color: #047857;
+  border-color: rgba(16, 185, 129, 0.3);
+}
+[data-theme="dark"] .jm-chip.hit { color: #6ee7b7; }
+.jm-chip.miss {
+  background: rgba(245, 158, 11, 0.13);
+  color: #b45309;
+  border-color: rgba(245, 158, 11, 0.38);
+  cursor: pointer;
+  transition: transform .12s, background .15s;
+}
+[data-theme="dark"] .jm-chip.miss { color: #fcd34d; }
+.jm-chip.miss:hover {
+  background: rgba(245, 158, 11, 0.24);
+  transform: translateY(-1px);
+}
+
+/* Action Verbs & Impact Bank */
+.vb-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0;
+}
+.vb-tab {
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-soft);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.vb-tab.is-active {
+  background: var(--seal);
+  border-color: var(--seal);
+  color: #fff;
+}
+.vb-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 14px;
+}
+.vb-chip {
+  border: 1px solid var(--line);
+  background: var(--paper-raised);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.vb-chip:hover {
+  border-color: var(--seal);
+  background: color-mix(in srgb, var(--seal) 10%, transparent);
+}
+.vb-sub {
+  font-size: 11.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--ink-soft);
+  margin-bottom: 6px;
+}
+.vb-formula-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.vb-formula {
+  text-align: left;
+  border: 1px solid var(--line);
+  background: var(--paper-raised);
+  color: var(--ink);
+  border-radius: 8px;
+  padding: 8px 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  cursor: pointer;
+}
+.vb-formula:hover {
+  border-color: var(--seal);
+  background: color-mix(in srgb, var(--seal) 8%, transparent);
+}
+
+/* All-Screen & Multi-Device Polish */
+html, body { overflow-x: clip; max-width: 100%; }
+h1, h2 { text-wrap: balance; }
+@media (max-width: 680px) {
+  .jm-cols { grid-template-columns: 1fr; }
+  .entry-tools { top: 8px; right: 8px; gap: 4px; }
+  .entry-dup { padding: 3px 6px; font-size: 11px; }
+}
+@media (hover: none) and (pointer: coarse) {
+  input[type="text"], input[type="email"], input[type="tel"], input[type="url"], input[type="search"], textarea, select {
+    font-size: max(16px, 1rem);
+  }
+  .jm-chip.miss, .vb-chip, .vb-tab, .entry-dup { min-height: 34px; }
+}
+
+
+/* =========================================================
+   CV Builder v4 Pro — Visual Style Picker, Entry Reorder,
+   Import CV Modal, Role Starter Packs & Elevated UI Polish
+   ========================================================= */
+.masthead {
+  backdrop-filter: blur(12px) saturate(1.4);
+  -webkit-backdrop-filter: blur(12px) saturate(1.4);
+}
+.section {
+  transition: border-color .2s ease, box-shadow .2s ease;
+}
+.section:focus-within {
+  border-color: color-mix(in srgb, var(--seal) 38%, var(--line));
+}
+
+/* Visual Document Style Cards with live wireframe preview */
+.doc-style-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 8px;
+}
+@media (max-width: 720px) {
+  .doc-style-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.doc-style-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 9px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  background: var(--paper-raised);
+  cursor: pointer;
+  transition: border-color .18s, box-shadow .18s, transform .15s;
+}
+.doc-style-card:hover {
+  border-color: color-mix(in srgb, var(--seal) 60%, var(--line));
+  transform: translateY(-1px);
+}
+.doc-style-card input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.doc-style-card:has(input:checked) {
+  border-color: var(--seal);
+  background: color-mix(in srgb, var(--seal) 7%, var(--paper-raised));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--seal) 22%, transparent);
+}
+.ds-thumb {
+  height: 54px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: #fff;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow: hidden;
+}
+.ds-t-head { height: 10px; border-radius: 2px; background: var(--cv-accent, #1c4532); opacity: .88; width: 58%; }
+.ds-t-bar { height: 4px; border-radius: 2px; background: #cbd5e1; width: 100%; }
+.ds-t-bar.short { width: 72%; }
+.ds-t-sec { height: 5px; border-radius: 1px; background: var(--cv-accent, #1c4532); opacity: .55; width: 42%; margin-top: 2px; }
+/* Executive style thumbnail */
+.ds-thumb.is-exec { padding: 0; }
+.ds-thumb.is-exec .ds-t-band { height: 17px; background: color-mix(in srgb, var(--cv-accent, #1c4532) 14%, #fff); border-bottom: 2px solid var(--cv-accent, #1c4532); padding: 4px 6px; }
+.ds-thumb.is-exec .ds-t-band i { display: block; height: 6px; width: 55%; background: var(--cv-accent, #1c4532); border-radius: 2px; }
+.ds-thumb.is-exec .ds-t-body { padding: 5px 6px; display: flex; flex-direction: column; gap: 4px; }
+.ds-thumb.is-exec .ds-t-sec { width: 100%; height: 6px; background: color-mix(in srgb, var(--cv-accent, #1c4532) 11%, #fff); border-left: 2.5px solid var(--cv-accent, #1c4532); opacity: 1; }
+/* Harvard thumbnail */
+.ds-thumb.is-harvard { align-items: center; }
+.ds-thumb.is-harvard .ds-t-head { width: 50%; background: #1e293b; }
+.ds-thumb.is-harvard .ds-t-rule { width: 100%; height: 2px; border-top: 1px solid #1e293b; border-bottom: 1px solid #1e293b; }
+.ds-thumb.is-harvard .ds-t-sec { align-self: flex-start; width: 38%; background: #334155; }
+/* Minimal thumbnail */
+.ds-thumb.is-min .ds-t-head { background: #334155; width: 46%; height: 8px; }
+.ds-thumb.is-min .ds-t-sec { background: #94a3b8; width: 32%; height: 4px; }
+.ds-name { font-size: 12px; font-weight: 700; color: var(--ink); line-height: 1.2; }
+.ds-desc { font-size: 10.5px; color: var(--ink-soft); line-height: 1.25; }
+
+/* Entry Move Up / Down buttons */
+.entry-mv {
+  appearance: none;
+  border: 1px solid var(--line);
+  background: var(--paper-raised);
+  color: var(--ink-soft);
+  border-radius: 6px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  font-size: 10px;
+  line-height: 1;
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  transition: border-color .15s, color .15s, background .15s;
+}
+.entry-mv:hover {
+  border-color: var(--seal);
+  color: var(--seal);
+  background: color-mix(in srgb, var(--seal) 10%, transparent);
+}
+
+/* Word count & scan pill in preview header */
+.word-badge {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--paper);
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.word-badge[data-tone="good"] {
+  border-color: color-mix(in srgb, var(--ok) 45%, var(--line));
+  color: var(--ok);
+}
+.word-badge[data-tone="warn"] {
+  border-color: color-mix(in srgb, var(--warn) 45%, var(--line));
+  color: var(--warn);
+}
+
+/* Role Starter Cards inside modal */
+.starter-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+@media (max-width: 560px) {
+  .starter-grid { grid-template-columns: 1fr; }
+}
+.starter-card {
+  text-align: left;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1.5px solid var(--line);
+  background: var(--paper-raised);
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color .16s, transform .14s, background .16s;
+}
+.starter-card:hover {
+  border-color: var(--seal);
+  background: color-mix(in srgb, var(--seal) 7%, var(--paper-raised));
+  transform: translateY(-1px);
+}
+.starter-card strong { display: block; font-size: 13.5px; margin-bottom: 3px; }
+.starter-card span { display: block; font-size: 12px; color: var(--ink-soft); line-height: 1.4; }
+.starter-badge {
+  display: inline-block;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .05em;
+  color: var(--seal);
+  margin-bottom: 4px;
+}
+
+/* Inline formatting tip strip */
+.md-tip {
+  font-size: 11.5px;
+  color: var(--ink-soft);
+  margin-top: 6px;
+}
+.md-tip code {
+  background: color-mix(in srgb, var(--seal) 10%, var(--paper));
+  color: var(--ink);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+
+/* =========================================================
+   CV Builder v4.1 — 5-Template Visual Thumbnails, Entry Bar Fix,
+   Inline Format Toolbar, Quick Sections & Bulletproof Multi-Device Layout
+   ========================================================= */
+
+/* --- 1. Visual Thumbnail Cards for ALL 5 Templates --- */
+.tpl-thumb-grid {
+  display: grid !important;
+  grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+  gap: 10px !important;
+}
+@media (max-width: 1180px) {
+  .tpl-thumb-grid { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 600px) {
+  .tpl-thumb-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+@media (max-width: 350px) {
+  .tpl-thumb-grid { grid-template-columns: 1fr !important; }
+}
+.radio-card.tpl-card {
+  position: relative;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  padding: 9px;
+}
+.radio-card.tpl-card input[type="radio"] {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  margin: 0;
+  accent-color: var(--seal);
+}
+.radio-card.tpl-card:has(input:checked) {
+  border-color: var(--seal);
+  background: color-mix(in srgb, var(--seal) 7%, var(--paper-raised));
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--seal) 22%, transparent);
+}
+.tpl-thumb {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  height: 70px;
+  padding: 7px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: #ffffff;
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.7);
+}
+.tt-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+.tt-center {
+  display: flex;
+  justify-content: center;
+  padding-bottom: 3px;
+  border-bottom: 1.5px double var(--tc, #4a1942);
+  margin-bottom: 2px;
+}
+.tt-name {
+  display: block;
+  height: 7px;
+  width: 62%;
+  border-radius: 2px;
+  background: var(--tc, #1c4532);
+}
+.tt-photo {
+  display: block;
+  width: 11px;
+  height: 14px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--tc, #1c4532) 22%, #e2e8f0);
+  flex-shrink: 0;
+}
+.tt-h {
+  display: block;
+  font-size: 6px;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--tc, #1c4532);
+  border-bottom: 1px solid color-mix(in srgb, var(--tc, #1c4532) 38%, transparent);
+  line-height: 1.25;
+  margin-top: 1px;
+}
+.tt-l {
+  display: block;
+  height: 3.5px;
+  width: 96%;
+  border-radius: 2px;
+  background: #cbd5e1;
+}
+.tt-l.s { width: 68%; }
+.tt-pills {
+  display: flex;
+  gap: 3px;
+  margin-top: 1px;
+}
+.tt-pills i {
+  display: block;
+  height: 4px;
+  width: 24%;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--tc, #1c4532) 35%, #cbd5e1);
+}
+.tpl-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.tpl-meta .rc-title { font-size: 12.5px; font-weight: 700; line-height: 1.2; }
+.tpl-meta .rc-desc { font-size: 10.5px; line-height: 1.3; color: var(--ink-soft); }
+
+/* --- 2. FIX: Entry Tools Bar Never Overlaps Field Labels on Any Screen --- */
+.entry {
+  padding: 10px 14px 8px !important;
+}
+.entry-tools {
+  position: static !important;
+  top: auto !important;
+  right: auto !important;
+  display: flex !important;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed color-mix(in srgb, var(--line) 80%, transparent);
+}
+.entry-tools .entry-remove {
+  padding: 3px 7px;
+  border-radius: 6px;
+  border: 1px solid color-mix(in srgb, var(--danger) 30%, transparent);
+  background: color-mix(in srgb, var(--danger) 6%, transparent);
+  font-size: 11.5px;
+}
+.entry-tools .entry-remove:hover {
+  text-decoration: none;
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+}
+
+/* --- 3. Quick-Add Custom Section Chips --- */
+.quick-sec-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+.qs-chip {
+  appearance: none;
+  border: 1px dashed color-mix(in srgb, var(--seal) 50%, var(--line));
+  background: color-mix(in srgb, var(--seal) 6%, var(--paper-raised));
+  color: var(--seal);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .15s, border-color .15s, transform .12s;
+}
+.qs-chip:hover {
+  background: color-mix(in srgb, var(--seal) 15%, var(--paper-raised));
+  border-style: solid;
+  transform: translateY(-1px);
+}
+
+/* --- 4. Inline Rich-Formatting Mini Bar (B / I / Bullet / Verb) --- */
+.rich-mini-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 5px;
+  padding: 3px 5px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--paper-raised);
+  box-shadow: var(--shadow-sm);
+}
+.rich-mini-bar button {
+  appearance: none;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink);
+  border-radius: 6px;
+  padding: 3px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background .14s, border-color .14s, color .14s;
+}
+.rich-mini-bar button:hover {
+  background: color-mix(in srgb, var(--seal) 12%, transparent);
+  border-color: color-mix(in srgb, var(--seal) 35%, transparent);
+  color: var(--seal);
+}
+
+/* --- 5. All-Device Responsive Polish (320px Phones, Tablets, Laptops, 4K) --- */
+.preview-panel-head {
+  flex-wrap: wrap !important;
+  align-items: center !important;
+  gap: 6px 8px !important;
+}
+.preview-panel-head .ppt {
+  margin-right: auto;
+}
+
+/* Mobile sticky export bar: fit all 5 buttons cleanly in ONE row down to 320px */
+@media (max-width: 600px) {
+  .action-group {
+    display: grid !important;
+    grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+    gap: 5px !important;
+    width: 100%;
+  }
+  .action-group .icon-btn {
+    min-width: 0 !important;
+    padding: 8px 3px !important;
+    gap: 3px;
+  }
+  .action-group .icon-label {
+    font-size: 10.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+  .submit-bar {
+    padding: 8px 6px calc(8px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
+/* Phone masthead & compact bars (<= 560px) */
+@media (max-width: 560px) {
+  .mast-row {
+    padding: max(8px, env(safe-area-inset-top)) 10px 6px;
+    gap: 6px;
+  }
+  .mast-actions {
+    gap: 5px !important;
+    width: auto !important;
+    flex-shrink: 0;
+  }
+  .masthead .brand {
+    font-size: 18px;
+  }
+  .draft-bar {
+    padding: 8px 10px;
+  }
+  .draft-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  .word-badge {
+    font-size: 10.5px;
+    padding: 2px 6px;
+  }
+  .fit1p-btn {
+    padding: 3px 6px !important;
+    font-size: 11px !important;
+  }
+}
+
+/* Ultra-small screens (<= 360px, iPhone SE / Fold cover) */
+@media (max-width: 360px) {
+  .masthead .brand { font-size: 16.5px; }
+  .mast-btn { width: 32px !important; height: 32px !important; }
+  .action-group .icon-label { font-size: 9.5px; }
+  .doc-style-grid { grid-template-columns: 1fr; }
+}
+
+/* Tablet & Landscape Phone Sheet Safety */
+@media (max-height: 520px) and (orientation: landscape) {
+  .dlg, .dlg.dlg-lg {
+    max-height: 92svh;
+  }
+}
+
+/* Ultrawide & 4K monitors (>= 1560px) */
+@media (min-width: 1560px) {
+  .layout-wrap, .hero {
+    max-width: 1480px;
+  }
+}

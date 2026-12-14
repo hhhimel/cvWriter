@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Disallow: /functions/
+
+User-agent: HTTrack
+Disallow: /
+User-agent: SiteSucker
+Disallow: /
+User-agent: WebCopier
+Disallow: /

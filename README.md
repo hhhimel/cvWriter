@@ -15,6 +15,22 @@ After you open the site over **HTTPS** (GitHub Pages) or `localhost`:
 
 Once installed it opens full-screen (standalone), works offline for the UI shell, and keeps drafts in this device’s browser storage.
 
+## New in v4 Pro (Executive Output & Smart Workflows)
+
+- **4 Visual Document Design Styles** (*Classic ATS*, *Executive Band*, *Harvard Academic*, *Swiss Minimal*) with live visual wireframe previews—rendered identically across Live Preview, PDF, HTML, and **Word (`.docx`)**.
+- **Executive Typography:** Right-aligned dates on Education & Experience rows, selectable **Skills layout** (*Compact Inline*, *2-Column Grid*, *Classic Bullets*), and **side-by-side 2-column References** in both Preview and `.docx`.
+- **Inline `**bold**` and `*italic*` Formatting:** Highlight numbers, tools, and KPIs inside bullets and summaries—rendered cleanly in HTML, PDF, and `.docx`.
+- **Smart Import from CV / LinkedIn Text (`📥 Import text`):** Paste any old CV or LinkedIn text locally to auto-fill contact info, links, summary, skills, education, and experience.
+- **Role-Specific Starter Packs** (*Agriculture & Research*, *Developer & Data*, *Corporate & Operations*, *Fresh Graduate*), **Entry ▲/▼ Reorder**, and **Live Word Count** density badge.
+
+## New in v3 (Job-Ready Suite)
+
+- **ATS Job Description Matcher (`🎯 Job Match`):** Paste any job post or scholarship call locally to get a live match score, matched vs. missing keyword breakdown, and 1-click **+ Add to Skills** injection.
+- **Cover Letter & Application Email Companion (`✉ Cover Letter`):** Auto-drafts a tailored cover letter and short application email from your live CV, with **Word (.docx)**, **Print/PDF**, and 1-click Copy.
+- **Professional Headline + Links + 3 Header Layouts:** Add a subtitle/headline, LinkedIn, and Portfolio/GitHub/ORCID links, and switch between *Classic Left*, *Compact Inline* (saves vertical space), and *Modern Centered* across Preview, PDF, and `.docx`.
+- **Action Verbs & Impact Formula Bank (`⚡ Action verbs`)** + **One-Click Fit to 1 Page (`Fit 1p`)** + **Duplicate Entry (`⧉ Copy`)** + **Standalone `.html` CV export**.
+- **Edge Security & Offline PWA v3:** Includes Cloudflare `_headers` (strict CSP, HSTS, Early Hints), `functions/_middleware.js` (anti-scraper/downloader), non-intrusive `shield.js`, and all-device responsive polish (320px phones to 4K monitors, iOS anti-zoom).
+
 ## New in v2
 
 - **CV health** score with fix-it links (email, length, action verbs, measurable results, page count)
